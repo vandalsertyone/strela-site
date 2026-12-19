@@ -4,7 +4,12 @@
 // настройкой (например, Ryzen 5000 на плате B450), не скрываются, а дают предупреждение в checkCompat.
 // Если какой-то характеристики у товара нет (не нашлась на Onliner) — эта проверка для него пропускается,
 // а не прячет товар: финальную комплектацию всё равно подтверждает консультант.
-import { CATALOG, STEPS, findPart, isRequired, FORM_RANK, FORM_LABEL } from "../data.js";
+import { CATALOG, STEPS, findPart, isRequired as catalogRequired, FORM_RANK, FORM_LABEL } from "../data.js";
+
+// Незавершённый шаг учитываем в прогрессе, конфликты проверяем между выбранными деталями.
+export function isRequired(step, sel) {
+  return step === "gpu" ? !noPartAllowed(step, sel) : catalogRequired(step, sel);
+}
 
 const SYSTEM_WATT = 100; // плата, память, диски, вентиляторы
 const WATT_SAFETY = 50; // если БП мощнее нужного меньше чем на столько — предупреждение, а не «ок»
@@ -187,9 +192,7 @@ export function checkCompat(sel) {
   if (ssd && mb && ssd.form === "m2" && mb.m2 === 0) err("На плате нет слота M.2 для этого SSD.", ["storage", "motherboard"]);
   if (cpu && ram && cpu.mem?.length && !cpu.mem.includes(ram.mem)) err(`Процессор работает с ${cpu.mem.join("/")}, а память — ${ram.mem}.`, ["cpu", "ram"]);
   if (ssd?.short) warn("Это короткий SSD M.2 2230 — на плате крепление обычно под 2280, консультант добавит переходник.", ["storage"]);
-  if (cpu && cpu.igpu === false && !gpu) err("У этого процессора нет встроенной графики — нужна видеокарта.", ["cpu", "gpu"]);
   if (cl && cpu && !coolerFitsCpu(cl, cpu)) err("Кулер не подходит к процессору (сокет или мощность).", ["cooler", "cpu"]);
-  if (!cl && cpu && !cpu.boxCooler && sel.cooler === null && isFilledAll(sel)) warn("Не выбрано охлаждение процессора.", ["cooler"]);
   if (mb && c && !caseFitsBoard(c, mb))
     err(mb.btf && c.btf === false ? "У платы разъёмы на обратной стороне (BTF), а корпус такие платы не поддерживает." : `Плата ${FORM_LABEL[mb.form] || mb.form} не влезет в этот корпус.`, ["motherboard", "case"]);
   if (mb && c && mb.btf && c.btf == null) warn("У платы разъёмы на обратной стороне (BTF) — консультант проверит, что корпус их поддерживает.", ["motherboard", "case"]);
@@ -213,7 +216,6 @@ export function checkCompat(sel) {
   const errors = issues.filter((i) => i.level === "error");
   return { ok: errors.length === 0, issues, neededWatt };
 }
-const isFilledAll = (sel) => ["cpu", "motherboard", "ram", "storage", "psu", "case"].every((k) => sel[k]);
 
 /** Рекомендация блока питания под уже выбранные CPU/GPU (для подсказки в шаге PSU) */
 export function recommendedWatt(sel) {

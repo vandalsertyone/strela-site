@@ -1,6 +1,6 @@
 // Сборка страницы «Конструктор ПК»: состояние выбора, рендер шагов/итога, совместимость, оплата частями, Telegram.
-import { CATALOG, CATALOG_META, STEPS, FORM_LABEL, FORM_RANK, findPart, isRequired, loadCatalog, priceTier, TIER_LABEL } from "../data.js";
-import { filterOptions, noPartAllowed, partFits, checkCompat, recommendedWatt, wattStatus } from "./compat.js?v=preview2";
+import { CATALOG, CATALOG_META, STEPS, FORM_LABEL, FORM_RANK, findPart, loadCatalog, priceTier, TIER_LABEL } from "../data.js";
+import { isRequired, filterOptions, noPartAllowed, partFits, checkCompat, recommendedWatt, wattStatus } from "./compat.js?v=2.1";
 import { splitPrice, INSTALLMENT_MONTHS, CREDIT_ANNUAL_RATE } from "../installment.js";
 import { UPSELL } from "../upsell.js";
 import { estimateFps, fpsLevel, gpuBaseFps, RESOLUTIONS } from "../fps.js";
@@ -409,7 +409,8 @@ function choose(step, id) {
   reconcile(step);
   // следующий ещё не заполненный шаг
   const idx = STEPS.findIndex((s) => s.key === step);
-  const next = STEPS.slice(idx + 1).find((s) => !sel[s.key] && !touched[s.key]) || null;
+  const next = STEPS.slice(idx + 1).find((s) => !sel[s.key] && !touched[s.key])
+    ?? STEPS.find((s) => !sel[s.key] && isRequired(s.key, sel));
   openStep = next?.key ?? null;
   justOpened = openStep;
   renderSteps();
@@ -475,7 +476,7 @@ function renderCompat() {
   }
   const iconId = compatHead.classList.contains("is-ok") ? "check" : "warn";
   compatHead.querySelector("use").setAttribute("href", `#i-${iconId}`);
-  compatText.textContent = compatHead.hidden ? "" : !hasAny ? "Выбирайте детали — конструктор сам покажет только совместимые" : issues.length === 0 ? "По выбранным параметрам конфликтов нет" : "Обнаружены несостыковки — проверьте отмеченные шаги";
+  compatText.textContent = compatHead.hidden ? "" : !hasAny ? "Выбирайте детали — конструктор сам покажет только совместимые" : state === "is-ok" ? "По выбранным параметрам конфликтов нет" : state === "is-error" ? "Детали несовместимы" : "Что стоит учесть при сборке";
   compatList.replaceChildren();
   compatList.hidden = issues.length === 0;
   issues.forEach((iss) => {
@@ -536,15 +537,17 @@ function totals() {
 }
 
 function buildMessage(t, compat) {
-  const lines = ["Здравствуйте! Собрал ПК в конструкторе на сайте:"];
+  const missing = STEPS.filter((s) => !sel[s.key] && isRequired(s.key, sel));
+  const lines = [missing.length ? "Здравствуйте! Помогите завершить подбор ПК." : "Здравствуйте! Собрал ПК в конструкторе на сайте:"];
   STEPS.forEach((s) => {
     const part = findPart(s.key, sel[s.key]);
     if (part) lines.push(`— ${s.title}: ${part.full || part.name} (код ${part.id})`);
     else if (touched[s.key] && s.noneLabel && !isRequired(s.key, sel)) lines.push(`— ${s.title}: ${s.noneLabel.toLowerCase()}`);
   });
+  if (t.parts.length && missing.length) lines.push(`Осталось подобрать — ${missing.map((s) => s.title.toLowerCase()).join(", ")}.`);
   if (extras.size) lines.push(`— Ещё подобрать: ${extraList("word")}`);
   if (!t.parts.length) lines.push("(детали пока не выбраны)");
-  else if (t.priced) lines.push(`Итого: ${t.total} BYN (ориентировочно)`);
+  else if (t.priced) lines.push(`Итого: ${t.total} BYN (${missing.length ? "только выбранные детали" : "ориентировочно"})`);
   else lines.push("Подскажите, пожалуйста, итоговую цену и наличие.");
   const url = t.parts.length ? shareUrl() : "";
   if (url) lines.push(`Сборка на сайте: ${url}`);
@@ -706,8 +709,8 @@ function renderProgress() {
   progressBox.classList.toggle("is-done", !p.next);
   barFill.style.strokeDasharray = `${pct} 100`;
   barCount.textContent = p.done;
-  barText.textContent = compatList.hidden ? p.text : "Проверьте совместимость";
-  bar.classList.toggle("has-warning", !compatList.hidden);
+  barText.textContent = compatHead.classList.contains("is-error") ? "Проверьте совместимость" : p.text;
+  bar.classList.toggle("has-warning", compatHead.classList.contains("is-error"));
   bar.classList.toggle("is-done", !p.next);
   const key = `${p.done}/${p.total}`;
   if (motionOK && progressShown !== null && key !== progressShown) {
@@ -949,7 +952,14 @@ function applyBuild(code) {
   return n;
 }
 function restoreBuild() {
-  const fromLink = location.hash.startsWith("#b=") ? decodeURIComponent(location.hash.slice(3)) : "";
+  let fromLink = "";
+  if (location.hash.startsWith("#b=")) {
+    try {
+      fromLink = decodeURIComponent(location.hash.slice(3));
+    } catch {
+      toast("Ссылка на сборку повреждена. Проверьте, что она скопирована целиком.");
+    }
+  }
   let code = fromLink;
   if (!code) {
     try {
@@ -1003,7 +1013,18 @@ function placePreview() {
   syncPreview();
 }
 
+const unit = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => x * x * (3 - 2 * x);
+let previewFrame = 0;
+let travelPosition = 0;
+let lastFrame = 0;
+function queuePreview() {
+  if (previewFrame) return;
+  previewFrame = requestAnimationFrame(() => {
+    previewFrame = 0;
+    syncPreview();
+  });
+}
 function syncPreview() {
   const box = anchor.getBoundingClientRect();
   if (!box.width) return;
@@ -1012,26 +1033,43 @@ function syncPreview() {
   const top = parseFloat(getComputedStyle(mobile ? preview : side).top);
   const full = mobile ? box.height + slot.height : box.height;
   const range = full - slot.height;
-  const distance = Math.max(0, top - box.top);
+  const distance = top - box.top;
   const docked = distance >= range - 0.5;
   const searching = mobile && document.activeElement.matches(".pc-search input");
   const closed = docked && (folded || searching);
-  const t = docked ? 1 : motionOK ? distance / range : 0;
+  // Начинаем до верхнего края. На компьютере сначала сжимаем кадр,
+  // затем переносим его над сводкой и мягко останавливаем в правой колонке.
+  const lead = mobile ? range * .28 : Math.min(150, range * .8);
+  const t = docked ? 1 : motionOK ? unit((distance + lead) / (range + lead)) : 0;
   const moving = t > 0 && t < 1;
-  const height = full - range * t;
-  const width = box.width + (slot.width - box.width) * ease(t);
-
-  // Сначала освобождаем место над сводкой, затем сдвигаем модель вправо.
-  // На телефоне верхний край неподвижен, нижний следует за первым шагом.
-  const shift = mobile ? 0 : (box.right - slot.right) * (1 - ease(t));
-  // Пока заголовок уходит вверх, оставляем сводку на месте. Когда модель
-  // становится меньше, сводка плавно поднимается вслед за её нижним краем.
-  const intro = Math.max(1, box.top + scrollY - top);
-  const space = motionOK ? (height + 12) * Math.min(1, Math.max(0, scrollY / intro)) : 0;
+  const scale = mobile ? t ** 1.28 : ease(t);
+  // Смягчаем отдельные щелчки колеса. При быстром переходе к шагу
+  // сразу освобождаем список, без догоняющего движения над кнопками.
+  const target = ease(unit((t - .2) / .8));
+  const now = performance.now();
+  if (moving && !mobile && t > .2) {
+    const dt = Math.min(32, now - lastFrame);
+    const delta = (travelPosition - target) * Math.exp(-dt / 52);
+    const limit = .18 * Math.sin(Math.PI * target);
+    travelPosition = target + Math.max(-limit, Math.min(limit, delta));
+    if (Math.abs(delta) > .0005) queuePreview();
+    else travelPosition = target;
+  } else {
+    travelPosition = target;
+  }
+  lastFrame = now;
+  const height = full - range * scale;
+  const width = box.width + (slot.width - box.width) * scale;
+  const shift = mobile ? 0 : (box.right - slot.right) * (1 - travelPosition);
+  // Оставляем место до начала горизонтального движения. Геометрия
+  // левой колонки остаётся неизменной даже при развороте прокрутки.
+  const intro = Math.max(1, scrollY - distance - lead + .2 * (range + lead));
+  const space = motionOK ? (height + 12) * unit(scrollY / intro) : 0;
   preview.style.marginBottom = mobile || docked ? "" : `${space - slot.height - 12}px`;
+  frame.style.setProperty("--progress", String(scale));
   // Без анимации большая сцена уезжает со своей колонкой, не закрывая первый шаг.
   const shiftY = !motionOK && !mobile && !docked ? box.top - slot.top : 0;
-  frame.style.transform = shift || shiftY ? `translate(${shift}px, ${shiftY}px)` : "";
+  frame.style.transform = shift || shiftY ? `translate3d(${shift}px, ${shiftY}px, 0)` : "";
   frame.style.width = docked ? "" : `${width}px`;
   frame.style.height = docked ? "" : `${height}px`;
   // Масштабируем готовый кадр. WebGL меняет разрешение только в конечных положениях.
@@ -1048,11 +1086,11 @@ function syncPreview() {
 }
 placePreview();
 narrow.addEventListener("change", placePreview);
-window.addEventListener("scroll", syncPreview, { passive: true });
+window.addEventListener("scroll", queuePreview, { passive: true });
 window.addEventListener("resize", syncPreview);
 new ResizeObserver(syncPreview).observe(anchor);
 stepsEl.addEventListener("focusin", syncPreview);
-stepsEl.addEventListener("focusout", () => requestAnimationFrame(syncPreview));
+stepsEl.addEventListener("focusout", queuePreview);
 fold.addEventListener("click", () => {
   folded = !folded;
   syncPreview();

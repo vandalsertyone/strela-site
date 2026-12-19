@@ -38,9 +38,17 @@
 .pc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .pc-picker,.pc-side{min-width:0}
 .pc-preview{position:relative;z-index:5;pointer-events:none}
-.preview-frame{position:absolute;top:0;right:0;width:100%;height:100%;border:1px solid rgba(185,255,1,.24);border-radius:24px;overflow:hidden;background:radial-gradient(100% 110% at 50% 12%,#29341c,transparent 72%),radial-gradient(85% 70% at 80% 95%,#132832,transparent 70%),#101319;box-shadow:0 12px 30px -16px #000;pointer-events:auto}
+.preview-frame{position:absolute;top:0;right:0;width:100%;height:100%;border:1px solid rgba(185,255,1,.24);border-radius:calc(24px - var(--progress,0) * 6px);overflow:hidden;background:radial-gradient(100% 110% at 50% 12%,#29341c,transparent 72%),radial-gradient(85% 70% at 80% 95%,#132832,transparent 70%),#101319;box-shadow:0 12px 30px -16px #000;pointer-events:auto}
 .preview-stage{width:100%;height:100%}
-.is-moving .preview-stage{position:absolute;top:50%;left:50%}
+.is-moving .preview-stage{position:absolute;top:50%;left:50%;will-change:transform}
+.is-moving .preview-frame{will-change:transform}
+.preview-frame::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.preview-tools{z-index:2}
+.preview-tools button{transition:background .18s,color .18s}
+@media (prefers-reduced-motion:no-preference){
+  .is-docked #sceneFold{animation:fold-in .22s ease-out}
+  @keyframes fold-in{from{opacity:0;transform:scale(.88)}}
+}
 .is-moving .preview-frame:has(.scene__gl){background:linear-gradient(170deg,#080b05 15%,#030607 62%,#09151f)}
 .is-moving .scene__gl{mask-image:linear-gradient(to right,transparent,#000 9% 91%,transparent)}
 .preview-stage .scene{border:0;border-radius:0;background:none;box-shadow:none}
@@ -49,8 +57,11 @@
 .preview-tools button:hover,.preview-tools button:focus-visible{background:rgba(255,255,255,.09);color:var(--lime)}
 .preview-tools .ico{width:20px;height:20px}
 #sceneFold[aria-expanded=true] .ico{transform:rotate(180deg)}
-.pc-preview:not(.is-docked) #sceneFold,.is-moving .scene__hint,.is-docked .scene__hint{display:none}
+.pc-preview:not(.is-docked) #sceneFold{visibility:hidden;pointer-events:none}
+.preview-frame .scene__hint{opacity:clamp(0,1 - var(--progress,0) * 4,1);transition:none}
+.pc-preview:not(.is-docked) .preview-tools{flex-direction:row-reverse}
 .is-docked .preview-frame{border-radius:18px}
+@media(min-width:900px){.preview-tools{flex-direction:row-reverse}}
 .is-folded .preview-frame{height:58px}
 .is-folded .preview-stage{display:none}
 .is-folded .preview-frame::before{content:"3D-модель";position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600}
@@ -74,7 +85,7 @@
   .is-docked .scene__loader-text,.is-docked .scene__loader-bar{display:none}
   .is-docked .scene__loader-art{width:52px;height:52px}
   .is-docked .scene__stage{scale:.36}
-  .is-docked:not(.is-folded) .preview-tools{display:grid;gap:0;top:50%;right:6px;transform:translateY(-50%)}
+  .pc-preview:not(.is-folded) .preview-tools{display:grid;gap:0;top:calc(10px + var(--progress,0) * (50% - 54px));right:8px}
   .pc-steps :is(button,input){scroll-margin-block:calc(var(--mini) + var(--sat) + 18px) calc(92px + var(--sab))}
   .pc-summary{display:flex;flex-direction:column}
   .pc-summary__details{display:contents}
@@ -428,8 +439,8 @@ html.has-dialog{overflow:hidden}
 .pc-summary__total strong.is-bump{animation:total-bump .7s var(--ease)}
 @keyframes total-bump{30%{transform:scale(1.09);text-shadow:0 0 36px rgba(185,255,1,.85)}}
 /* Раскрытие шага: варианты выходят лесенкой */
-.pc-step.is-opening .pc-options>*{animation:opt-in .55s var(--ease) backwards;animation-delay:calc(var(--oi,0) * 45ms + 60ms)}
-@keyframes opt-in{from{opacity:0;transform:translateY(12px);filter:blur(4px)}}
+.pc-step.is-opening .pc-options>*{animation:opt-in .32s var(--ease) backwards;animation-delay:calc(min(var(--oi,0),4) * 32ms)}
+@keyframes opt-in{from{opacity:0;transform:translateY(7px)}}
 @media (prefers-reduced-motion:reduce){
   .js .sr:not(.in){opacity:1}
   .pc-fps__bar i,.pc-extras[open] .pc-extras__box,.pc-extras[open]::backdrop,
@@ -465,7 +476,7 @@ html.has-dialog{overflow:hidden}
 .pc-bar.is-bump .pc-bar__ring{animation:mark-pop .55s var(--spring)}
 .pc-bar__txt{flex:1;min-width:0;line-height:1.25}
 .pc-bar__txt b{display:block;font:700 13.5px/1.2 var(--font-h)}
-.pc-bar__txt small{display:block;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-bar__txt small{display:block;margin-top:2px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .pc-bar.is-done .pc-bar__txt small{color:var(--lime)}
 .pc-bar.has-warning .pc-bar__txt small{color:#ffd98a}
 .pc-bar__go{flex:none;min-height:42px;padding:8px 16px;--depth:4px;font-size:14px}
