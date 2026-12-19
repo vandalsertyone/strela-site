@@ -1,0 +1,620 @@
+/* Конструктор ПК: страница поверх токенов и компонентов css/style.css (.key, .ghost, .chip, .pill, .chat, .footer и т.д.) */
+
+:root{
+  /* Единая «материальность» карточек: тонкий блик сверху (будто стекло ловит свет) + мягкая тень вовне */
+  --card-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 0 rgba(0,0,0,.25), 0 22px 40px -30px rgba(0,0,0,.7);
+  --card-shadow-hover: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 0 rgba(0,0,0,.25), 0 26px 48px -26px rgba(0,0,0,.75);
+}
+.pc-body{overflow-x:hidden}
+/* шапка: три колонки по ширине контейнера — логотип ровно по центру, края совпадают с контентом */
+.pc-topbar{position:relative;display:grid;grid-template-columns:1fr auto 1fr;width:min(1180px,100% - 24px - var(--sal) - var(--sar));margin-inline:auto;padding:14px 0 6px}
+.pc-topbar .logo img{height:26px}
+.pc-topbar .topbar__link{justify-self:end}
+.pc-back{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 2px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;transition:color .2s}
+.pc-back .ico{width:18px;height:18px;transition:transform .3s var(--spring)}
+
+.pc-hero{padding:28px 16px 6px;text-align:center}
+.pc-hero h1{margin-top:10px;font:700 clamp(28px,7.5vw,52px)/1.08 var(--font-h);letter-spacing:-.03em}
+.pc-hero .lead{max-width:56ch;margin:14px auto 0;text-wrap:pretty}
+
+/* вкладки — единый переключатель: подсветка-«пилюля» переезжает под активную вкладку (data-active ставит app.js) */
+.pc-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(100%,440px);margin:26px auto 0;padding:5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line-2);box-shadow:var(--card-shadow)}
+.pc-tabs__glider{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 7px);border-radius:999px;background:linear-gradient(160deg,rgba(185,255,1,.2),rgba(185,255,1,.06));border:1px solid rgba(185,255,1,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 34px -10px rgba(185,255,1,.7);transition:transform .55s var(--spring)}
+.pc-tabs[data-active="ai"] .pc-tabs__glider{transform:translateX(calc(100% + 4px))}
+.pc-tab{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font:700 14px/1.2 var(--font-b);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .3s,transform .2s var(--spring)}
+.pc-tab .ico{width:18px;height:18px;transition:color .3s}
+.pc-tab.is-active{color:var(--text)}
+.pc-tab.is-active .ico{color:var(--lime)}
+.pc-tab:active{transform:scale(.97)}
+@media (max-width:420px){.pc-tab{gap:6px;padding:0 8px;font-size:13px}.pc-tab .ico{display:none}.pc-tab .soon{font-size:9.5px;padding:2px 6px}}
+/* смена вкладки: панель мягко проявляется */
+.is-entering{animation:panel-in .6s var(--ease)}
+@keyframes panel-in{from{opacity:0;transform:translateY(18px)}}
+.soon{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--cyan);color:#03222a;font-size:10.5px;font-weight:800;letter-spacing:.02em}
+.soon--inline{padding:1px 7px;font-size:10px}
+
+/* ——— Раскладка конструктора ——— */
+.pc-build{padding:28px 16px 60px}
+.pc-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.pc-picker,.pc-side{min-width:0}
+.pc-anchor{display:none}
+.pc-preview{position:relative;z-index:5}
+.preview-frame{position:absolute;inset:auto 0 0;height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 60px;align-items:center;border:1px solid rgba(185,255,1,.24);border-radius:24px;overflow:hidden;background:linear-gradient(120deg,#171d15,#10131c 80%);box-shadow:0 12px 30px -16px #000}
+.preview-stage{grid-column:1/-1;width:100%;height:100%;min-height:0}
+.preview-stage .scene{border:0;border-radius:0}
+.preview-caption{min-width:0;padding:0 0 0 16px;line-height:1.35}
+.preview-caption b,.preview-caption span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-caption b{font-size:12px;font-weight:600;color:var(--lime)}
+.preview-caption span{margin-top:2px;font-size:14px;font-weight:600}
+.preview-tools{display:flex;padding:0 7px;gap:2px}
+.preview-tools button{cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:14px;background:none;color:var(--text)}
+.preview-tools button:hover,.preview-tools button:focus-visible{background:rgba(255,255,255,.09);color:var(--lime)}
+.preview-tools .ico{width:20px;height:20px}
+#sceneFold[aria-expanded=true] .ico{transform:rotate(180deg)}
+.pc-preview.is-folded{height:58px}
+.pc-preview.is-folded .preview-frame{grid-template-rows:1fr;border-radius:18px}
+.pc-preview.is-folded .preview-stage{display:none}
+.scene-dialog{width:min(920px,96vw);max-width:none;max-height:96dvh;padding:0 14px;margin:auto;background:#0d1016;color:var(--text);border:1px solid rgba(185,255,1,.3);border-radius:24px}
+.scene-dialog::backdrop{background:rgba(3,5,9,.85);backdrop-filter:blur(8px)}
+.scene-dialog__head,.scene-dialog__rotate{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px}
+.scene-dialog__head h2{font:700 clamp(14px,3vw,19px)/1.3 var(--font-h)}
+.scene-dialog__stage{height:min(68vh,720px);height:min(96dvh - 142px,720px)}
+.scene-dialog__rotate{justify-content:center;color:var(--muted);font-size:13px}
+.scene-dialog__rotate .ghost{font-size:20px;min-width:50px}
+@media (max-width:899.98px){
+  .pc-build{padding-inline:0}
+  .pc-picker{--mini:clamp(92px,14svh,124px);--full:clamp(242px,38svh,332px)}
+  .pc-anchor{display:block;height:calc(var(--full) - var(--mini))}
+  .pc-preview{height:var(--mini);margin-bottom:14px;position:sticky;top:calc(6px + var(--sat));z-index:20}
+  .preview-frame{height:var(--full)}
+  .pc-preview:not(.is-docked){position:relative;top:auto}
+  .pc-preview:not(.is-docked) #sceneFold{display:none}
+  .pc-preview.is-docked::before{content:"";position:absolute;inset:calc(-7px - var(--sat)) -2px auto;height:calc(18px + var(--sat));background:linear-gradient(var(--bg) 60%,transparent);pointer-events:none}
+  .pc-preview.is-docked .preview-frame{height:100%;grid-template-columns:min(32%,145px) minmax(0,1fr) 48px;grid-template-rows:1fr;border-radius:18px}
+  .is-docked .preview-stage{grid-column:1;cursor:zoom-in}
+  .is-docked .preview-stage .scene{pointer-events:none}
+  .is-docked .scene__hint,.is-docked .scene__loader-text,.is-docked .scene__loader-bar{display:none}
+  .is-docked .scene__loader-art{width:52px;height:52px}
+  .is-docked .scene__stage{scale:.36}
+  .is-docked .preview-caption{padding-left:12px}
+  .is-docked .preview-caption span{display:-webkit-box;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px}
+  .is-docked .preview-tools{display:grid;gap:0;padding:0}
+  .is-docked .preview-tools button{height:44px}
+  /* Скрытие модели при фокусе в поиске не должно сдвигать варианты под пальцем. */
+  .pc-preview.is-docked.is-folded{height:var(--mini);pointer-events:none}
+  .pc-preview.is-docked.is-folded .preview-frame{top:0;height:58px;grid-template-columns:minmax(0,1fr) auto;pointer-events:auto}
+  .pc-preview.is-folded .preview-tools{display:flex;padding-right:6px}
+  .pc-preview.is-folded .preview-caption span{display:block;white-space:nowrap}
+  .pc-steps :is(button,input){scroll-margin-block:calc(var(--mini) + var(--sat) + 18px) calc(92px + var(--sab))}
+  .pc-summary{display:flex;flex-direction:column}
+  .pc-summary__details{display:contents}
+  .pc-trust{order:1}
+  .pc-body:has(.pc-search input:focus) .pc-bar{visibility:hidden;opacity:0;transition:none}
+}
+/* 3D-сцена */
+.scene{position:relative;height:100%;border-radius:24px;background:radial-gradient(120% 120% at 50% 15%,rgba(185,255,1,.12),transparent 62%),radial-gradient(90% 70% at 85% 90%,rgba(34,211,238,.08),transparent 60%),rgba(255,255,255,.03);border:1px solid var(--line);box-shadow:var(--card-shadow);perspective:1200px;overflow:hidden;touch-action:pan-y}
+.scene__stage{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-18deg);will-change:transform}
+.scene__layer{position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate3d(-50%,-50%,0);opacity:.28;transition:opacity .4s}
+.scene__layer.is-filled{opacity:1}
+.scene__icon{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:16px;background:rgba(16,18,27,.7);border:1px solid var(--line-2);color:var(--muted);box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+.scene__layer.is-filled .scene__icon{color:var(--lime);border-color:rgba(185,255,1,.5);box-shadow:0 0 26px -6px rgba(185,255,1,.65),0 10px 30px -10px rgba(0,0,0,.6)}
+.scene__icon .ico{width:30px;height:30px}
+.scene__hint{position:absolute;left:12px;bottom:12px;z-index:1;display:flex;align-items:center;gap:5px;margin:0;padding:6px 12px;border-radius:999px;background:rgba(7,8,13,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:11px;color:var(--muted);pointer-events:none}
+.scene__hint .ico{width:14px;height:14px}
+.scene__gl{position:absolute;inset:0;display:block;width:100%;height:100%;animation:scene-in 1s cubic-bezier(.2,.7,.2,1) both}
+.scene.sr.was-opened,.scene.was-opened .scene__gl{animation:none}
+@keyframes scene-in{from{opacity:0;transform:scale(1.04);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+/* Заставка загрузки 3D: контур корпуса «рисуется», вентилятор крутится, полоска бежит. Прячется по data-scene-ready. */
+.scene__loader{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;transition:opacity .6s ease,transform .6s ease,visibility 0s .6s}
+.js .scene__loader{display:flex}
+.scene__loader::before{content:"";position:absolute;left:50%;top:44%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:radial-gradient(closest-side,rgba(185,255,1,.16),rgba(34,211,238,.06) 60%,transparent);animation:ld-breathe 2.4s ease-in-out infinite}
+.scene[data-scene-ready] .scene__loader{opacity:0;visibility:hidden;transform:scale(.96)}
+.scene__loader-art{position:relative;width:96px;height:96px;overflow:visible}
+.scene__loader-art .ld-line,.scene__loader-art .ld-fan{stroke:var(--lime);stroke-width:2}
+.ld-line{stroke-dasharray:260;stroke-dashoffset:260;animation:ld-draw 2.6s cubic-bezier(.65,0,.35,1) infinite}
+.ld-depth{stroke:rgba(185,255,1,.45)!important;animation-delay:.15s}
+.ld-gpu{animation-delay:.35s}
+.ld-psu{animation-delay:.5s}
+.ld-fan{stroke:var(--cyan)!important;transform-box:fill-box;transform-origin:center;animation:ld-spin 1.4s linear infinite;filter:drop-shadow(0 0 4px rgba(34,211,238,.6))}
+.scene__loader-text{position:relative;margin:0;font-size:12px;letter-spacing:.04em;color:var(--muted)}
+.scene__loader-bar{position:relative;width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.scene__loader-bar::after{content:"";position:absolute;inset:0;width:40%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--lime),var(--cyan),transparent);animation:ld-sweep 1.3s ease-in-out infinite}
+.js .scene:not([data-scene-ready]) .scene__hint{opacity:0}
+.scene__hint{transition:opacity .5s .4s}
+@keyframes ld-draw{0%{stroke-dashoffset:260}45%,60%{stroke-dashoffset:0}100%{stroke-dashoffset:-260}}
+@keyframes ld-spin{to{transform:rotate(360deg)}}
+@keyframes ld-sweep{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+@keyframes ld-breathe{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){
+  .scene__gl,.scene__loader::before,.ld-fan,.scene__loader-bar::after{animation:none}
+  .ld-line{animation:none;stroke-dashoffset:0}
+  .scene__loader{transition:none}
+}
+@media (hover:hover) and (pointer:fine){.scene{cursor:grab}.scene:active{cursor:grabbing}}
+
+/* Панель совместимости */
+.compat{margin-top:14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);box-shadow:var(--card-shadow)}
+.compat__head{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:600}
+.compat__head .ico{width:18px;height:18px;flex:none}
+.compat__badge{position:relative;flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .3s,color .3s}
+.compat__head.is-pulse .compat__badge{animation:mark-pop .55s var(--spring)}
+.compat__head.is-pulse .compat__badge::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;animation:ring-out .9s var(--ease) forwards}
+.compat__head.is-pulse #compatText{animation:txt-in .45s var(--ease)}
+@keyframes txt-in{from{opacity:0;transform:translateX(-6px)}}
+.compat__head.is-ok{color:#c6f77a}
+.compat__head.is-ok .compat__badge{background:rgba(185,255,1,.14);color:var(--lime)}
+.compat__head.is-warning{color:#ffd98a}
+.compat__head.is-warning .compat__badge{background:rgba(255,217,138,.14);color:#ffd98a}
+.compat__head.is-error{color:#ffb3ab}
+.compat__head.is-error .compat__badge{background:rgba(255,107,94,.14);color:#ff6b5e}
+.compat__list{margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:8px}
+.compat__list li{display:flex;gap:8px;font-size:13px;line-height:1.4;color:var(--muted)}
+.compat__list li .ico{width:16px;height:16px;flex:none;margin-top:1px}
+.compat__list li.is-error{color:#ffb3ab}
+.compat__list li.is-error .ico{color:#ff6b5e}
+.compat__list li.is-warning{color:#ffd98a}
+.compat__list li.is-warning .ico{color:#ffd98a}
+.compat__list button{background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font:inherit}
+
+/* Шаги / категории */
+.pc-steps{display:grid;gap:14px}
+.pc-step{border-radius:22px;background:rgba(255,255,255,.03);border:1px solid var(--line);box-shadow:var(--card-shadow);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.pc-step.is-open{border-color:rgba(185,255,1,.22)}
+.pc-step__head{width:100%;display:flex;align-items:center;gap:12px;padding:16px 16px;background:none;border:0;color:var(--text);cursor:pointer;text-align:left;transition:background .2s}
+.pc-step__head:active{background:rgba(255,255,255,.03)}
+.pc-step__ico{position:relative;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line-2);color:var(--muted);transition:color .3s,background .3s,border-color .3s}
+.pc-step__ico .ico{width:22px;height:22px}
+.pc-step.is-done .pc-step__ico{color:var(--lime);background:linear-gradient(160deg,rgba(185,255,1,.22),rgba(185,255,1,.06));border-color:rgba(185,255,1,.4);box-shadow:0 0 18px -8px rgba(185,255,1,.7)}
+.pc-step__title{flex:1;min-width:0}
+.pc-step__title b{display:block;font:700 15px/1.2 var(--font-h)}
+.pc-step__title span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-step__badge{flex:none;font-size:11px;font-weight:700;color:var(--muted)}
+.pc-step__chev{flex:none;width:20px;height:20px;color:var(--muted);transition:transform .45s var(--spring),color .3s}
+.pc-step.is-open .pc-step__chev{transform:rotate(180deg);color:var(--lime)}
+/* номер шага в уголке значка; заполнен — вместо номера лаймовая галочка */
+.pc-step__mark{position:absolute;right:-6px;bottom:-6px;display:flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#171a24;border:1px solid var(--line-2);color:var(--muted);font:700 10px/1 var(--font-b);font-style:normal}
+.pc-step__mark i{font-style:normal}
+.pc-step__mark .ico{display:none;width:11px;height:11px}
+.pc-step.is-done .pc-step__mark{background:var(--lime);border-color:var(--lime);color:#0a0f00;box-shadow:0 0 12px -2px rgba(185,255,1,.8)}
+.pc-step.is-done .pc-step__mark i{display:none}
+.pc-step.is-done .pc-step__mark .ico{display:block}
+.pc-step.is-open:not(.is-done) .pc-step__mark{border-color:rgba(185,255,1,.6);color:var(--lime)}
+.pc-step.is-just-done .pc-step__mark{animation:mark-pop .6s var(--spring)}
+.pc-step.is-just-done .pc-step__ico::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1.5px solid var(--lime);animation:ring-out .8s var(--ease) forwards;pointer-events:none}
+@keyframes mark-pop{from{transform:scale(.2) rotate(-40deg)}}
+@keyframes ring-out{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.6)}}
+/* раскрытие по высоте через grid 0fr→1fr — без жёсткого max-height, список может быть длинным */
+.pc-step__body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+.pc-step.is-open .pc-step__body{grid-template-rows:1fr}
+.pc-step__inner{min-height:0;overflow:hidden}
+.pc-search{display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:0 12px;border-radius:14px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);transition:border-color .2s,box-shadow .2s}
+.pc-search:focus-within{border-color:rgba(185,255,1,.5);box-shadow:0 0 0 3px rgba(185,255,1,.12)}
+.pc-search .ico{width:17px;height:17px;flex:none;color:var(--muted)}
+.pc-search input{flex:1;min-width:0;height:42px;border:0;background:none;color:var(--text);font:500 14px/1 var(--font-b);outline:none}
+.pc-search input::placeholder{color:var(--muted);opacity:.8}
+.pc-facets-wrap{display:grid;gap:8px;margin:0 16px 10px}
+.pc-facets-wrap:empty{display:none}
+.pc-facets{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.pc-facets::-webkit-scrollbar{display:none}
+.pc-chip{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--muted);font:600 12px/1 var(--font-b);cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.pc-chip.is-on{border-color:rgba(185,255,1,.6);background:rgba(185,255,1,.12);color:var(--lime)}
+.pc-list-foot{display:grid;gap:10px;padding:0 16px 16px}
+.pc-list-foot:empty{display:none}
+.pc-more{width:100%;justify-content:center}
+.pc-more small{margin-left:6px;color:var(--muted);font-weight:500}
+.pc-option__spec{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--muted)}
+.pc-option__spec:empty,.pc-option__meta:empty{display:none}
+.tag--ok{background:rgba(185,255,1,.12);color:#c6f77a}
+/* строка сводки с названием детали: подпись шага сверху, название — полностью, переносится по строкам */
+.pc-summary__rows li.is-name{flex-direction:column;gap:3px}
+.pc-summary__rows li.is-name .k{font-size:11.5px;letter-spacing:.01em}
+.pc-summary__rows li.is-extra .k{color:var(--lime)}
+.pc-summary__rows li.is-name .v--name{font-weight:500;color:var(--text);text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.pc-summary__total strong.is-ask{font-size:22px}
+.pc-summary__total strong.is-empty{font-size:22px;color:var(--muted);text-shadow:none}
+.pc-summary__note{margin-top:8px;font-size:12px;line-height:1.45;color:var(--muted)}
+@media (hover:hover) and (pointer:fine){.pc-chip:hover{border-color:rgba(185,255,1,.4);color:var(--text)}}
+.pc-options{display:grid;gap:10px;padding:0 16px 12px}
+.pc-option{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);box-shadow:inset 0 1px 0 rgba(255,255,255,.03);cursor:pointer;text-align:left;transition:border-color .2s,background .2s,transform .15s var(--spring),box-shadow .25s}
+.pc-option:active{transform:scale(.985)}
+.pc-option.is-selected{border-color:rgba(185,255,1,.6);background:rgba(185,255,1,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 26px -10px rgba(185,255,1,.65)}
+.pc-option[disabled]{opacity:.5;cursor:not-allowed}
+.pc-option__ico{flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,.05);color:var(--muted);transition:color .2s,background .2s}
+.pc-option.is-selected .pc-option__ico{color:var(--lime);background:rgba(185,255,1,.14)}
+.pc-option__ico .ico{width:20px;height:20px}
+.pc-option__mid{flex:1;min-width:0}
+.pc-option__name{display:block;font:600 14px/1.3 var(--font-b)}
+.pc-option__meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.07);color:var(--muted)}
+.tag--demo{background:rgba(34,211,238,.15);color:#8fe8f6}
+.tag--out{background:rgba(255,107,94,.15);color:#ffb3ab}
+.tag--low{background:rgba(255,217,138,.15);color:#ffd98a}
+.pc-tier{flex:none;display:inline-flex;gap:4px;align-items:center;padding:6px;cursor:help}
+.pc-tier i{display:block;width:7px;height:7px;border-radius:50%;background:var(--line-2);transition:background .2s,box-shadow .2s}
+.pc-tier i.on{background:var(--lime);box-shadow:0 0 7px rgba(185,255,1,.75)}
+.pc-option__check{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-2);display:flex;align-items:center;justify-content:center;color:transparent}
+.pc-option.is-selected .pc-option__check{border-color:var(--lime);background:var(--lime);color:#0a0f00}
+.pc-option__check .ico{width:13px;height:13px}
+.pc-empty{margin:2px 2px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px dashed var(--line-2);font-size:12.5px;line-height:1.4;color:var(--muted)}
+
+/* Итог справа */
+.pc-summary{position:relative;padding:20px;border-radius:24px;background:linear-gradient(160deg,rgba(185,255,1,.08),rgba(255,255,255,.02));border:1px solid rgba(185,255,1,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 60px -32px rgba(0,0,0,.85);height:max-content;overflow:hidden}
+.pc-summary::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--lime),var(--cyan),transparent);opacity:.8}
+.pc-summary h2{font:700 18px/1.2 var(--font-h);letter-spacing:-.015em}
+.pc-summary__rows{margin-top:6px;display:grid;gap:2px}
+.pc-summary__rows:empty{display:none}
+/* прогресс сборки */
+.pc-progress{margin-top:12px}
+.pc-progress__row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:var(--muted)}
+.pc-progress__row b{flex:none;font:700 12px/1 var(--font-h);color:var(--text);font-variant-numeric:tabular-nums}
+.pc-progress__bar{position:relative;height:6px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.pc-progress__bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,var(--lime),#7df9c1);box-shadow:0 0 12px rgba(185,255,1,.6);transition:width .7s var(--spring)}
+.pc-progress__bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:bar-shine 2.6s ease-in-out infinite}
+.pc-progress.is-done .pc-progress__row span{color:var(--lime);font-weight:600}
+.pc-progress.is-done .pc-progress__bar i{background:linear-gradient(90deg,var(--lime),var(--cyan))}
+@keyframes bar-shine{0%,35%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+.pc-summary__empty{margin-top:14px;padding:14px;border-radius:14px;border:1px dashed var(--line-2);background:rgba(255,255,255,.02);font-size:13px;color:var(--muted);text-align:center}
+.pc-summary__rows li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.pc-summary__rows .k{color:var(--muted)}
+.pc-summary__rows .v{font-weight:600;text-align:right}
+.pc-summary__rows .v small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.pc-summary__total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2);font-size:14px}
+.pc-summary__total strong{font:800 28px/1 var(--font-h);color:var(--lime);text-shadow:0 0 24px rgba(185,255,1,.35)}
+.installment{margin-top:16px;padding:14px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.05)}
+.installment__label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.installment__tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.installment__tab{min-height:36px;border:1px solid var(--line-2);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer}
+.installment__tab.is-active{border-color:rgba(185,255,1,.6);background:rgba(185,255,1,.14);color:#eaffb0}
+.installment__result{margin:10px 0 2px;font:700 16px/1.3 var(--font-h)}
+.installment__note{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
+.installment__note a{color:var(--muted);text-decoration:underline}
+.pc-send{width:100%;margin-top:18px}
+.pc-summary__actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pc-summary__actions .ghost{min-width:0;padding:0 10px}
+.pc-summary__actions .ico{width:16px;height:16px;flex:none;color:var(--muted);transition:color .2s,transform .45s var(--spring)}
+.pc-share:disabled{opacity:.45;cursor:default}
+
+/* Апсейл */
+.pc-upsell{margin-top:44px;text-align:center}
+.pc-upsell h2{text-wrap:balance;font:700 clamp(22px,5vw,30px)/1.2 var(--font-h);letter-spacing:-.02em}
+.pc-upsell__note{margin-top:8px;color:var(--muted);font-size:13.5px}
+.pc-upsell__grid{display:grid;gap:12px;margin-top:22px}
+.pc-upsell__card{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:20px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line);box-shadow:var(--card-shadow);color:var(--text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .3s,background .3s,transform .3s var(--ease),box-shadow .3s}
+.pc-upsell__card b{font:700 15px/1.25 var(--font-h)}
+.pc-upsell__card small{display:block;margin-top:6px;font-size:13px;line-height:1.4;color:var(--muted)}
+.pc-upsell__card .pc-extra__check{position:absolute;top:16px;right:16px}
+.pc-upsell__card.is-on{border-color:rgba(185,255,1,.6);background:linear-gradient(160deg,rgba(185,255,1,.12),rgba(185,255,1,.03))}
+/* галочка-переключатель у допов (карточки и окно «Добавим к сборке?») */
+.pc-extra__check{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line-2);color:transparent;transition:background .2s,border-color .2s,color .2s}
+.pc-extra__check .ico{width:14px;height:14px;color:inherit;transform:scale(.3);transition:transform .45s var(--spring)}
+.is-on>.pc-extra__check .ico{transform:none}
+.is-on>.pc-extra__check{border-color:var(--lime);background:var(--lime);color:#0a0f00}
+.pc-upsell__card .pc-extra__check .ico{width:14px;height:14px;color:transparent}
+.pc-upsell__card.is-on .pc-extra__check .ico{color:#0a0f00}
+.pc-upsell__icowrap{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(160deg,rgba(185,255,1,.16),rgba(185,255,1,.03));margin-bottom:12px}
+.pc-upsell__card .ico{width:24px;height:24px;color:var(--lime)}
+.pc-upsell__card h3{font:700 15px/1.25 var(--font-h)}
+.pc-upsell__card p{margin-top:6px;font-size:13px;color:var(--muted)}
+
+/* ——— Примерный FPS готовой сборки ——— */
+.pc-fps{margin-top:28px;padding:20px;border-radius:24px;background:linear-gradient(160deg,rgba(34,211,238,.07),rgba(255,255,255,.02));border:1px solid rgba(34,211,238,.24);box-shadow:var(--card-shadow)}
+.pc-fps__head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 14px}
+.pc-fps__res{align-self:center}
+.pc-fps__head>div:nth-child(2){flex:1 1 200px;min-width:0}
+.pc-fps__badge{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:13px;background:linear-gradient(160deg,rgba(34,211,238,.2),rgba(34,211,238,.04))}
+.pc-fps__badge .ico{width:26px;height:26px;color:var(--cyan)}
+.pc-fps h2{font:700 clamp(18px,4.4vw,22px)/1.2 var(--font-h);letter-spacing:-.015em}
+.pc-fps__sub{margin-top:4px;font-size:13px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.pc-fps__sub b{color:var(--text);font-weight:600}
+.pc-fps__sub small{display:block;margin-top:2px;font-size:11.5px;opacity:.85}
+.pc-fps__res{display:flex;gap:6px}
+.pc-fps__res .pc-chip{min-height:36px;padding:0 14px;font-size:12.5px}
+.pc-fps__list{margin-top:16px;display:grid;gap:4px}
+.pc-fps__list li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"game num" "bar bar";gap:6px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.pc-fps__game{grid-area:game;min-width:0}
+.pc-fps__game b{display:block;font-size:14px;font-weight:600}
+.pc-fps__game small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+.pc-fps__num{grid-area:num;align-self:center;text-align:right;white-space:nowrap}
+.pc-fps__num b{display:inline-block;font:800 20px/1 var(--font-h);color:var(--lvl,var(--text));animation:num-roll .6s var(--ease) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes num-roll{from{opacity:0;transform:translateY(60%);filter:blur(3px)}}
+.pc-fps__num small{margin-left:4px;font-size:11px;color:var(--muted)}
+.pc-fps__bar{grid-area:bar;height:6px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.pc-fps__bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--lvl);box-shadow:0 0 12px var(--lvl);transform-origin:0 50%;animation:fps-grow .9s var(--ease) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+.pc-fps__list li.lvl-4{--lvl:var(--lime)}
+.pc-fps__list li.lvl-3{--lvl:#4ade80}
+.pc-fps__list li.lvl-2{--lvl:#facc15}
+.pc-fps__list li.lvl-1{--lvl:#f87171}
+.pc-fps__note{margin-top:12px;font-size:12px;line-height:1.45;color:var(--muted)}
+@keyframes fps-grow{from{transform:scaleX(0)}}
+@media (min-width:700px){
+  .pc-fps{padding:24px 26px}
+  .pc-fps__list{grid-template-columns:1fr 1fr;column-gap:32px}
+}
+
+/* ——— Окно «Сборка готова! Добавим к ней?» (native <dialog>): снизу на телефоне, по центру на компьютере ——— */
+html.has-dialog{overflow:hidden}
+.pc-extras{width:min(560px,calc(100vw - 24px));max-width:none;max-height:none;margin:auto;padding:0;border:0;background:transparent;color:var(--text);overflow:visible}
+.pc-extras::backdrop{background:rgba(4,5,9,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pc-extras__box{position:relative;max-height:calc(100dvh - 24px);overflow-y:auto;padding:26px 22px 22px;border-radius:26px;background:linear-gradient(160deg,rgba(185,255,1,.09),rgba(255,255,255,.015)),#0d0f16;border:1px solid rgba(185,255,1,.3);box-shadow:0 40px 90px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);text-align:center}
+.pc-extras__box::before{content:"";position:absolute;top:0;left:10%;right:10%;height:2px;background:linear-gradient(90deg,transparent,var(--lime),var(--cyan),transparent)}
+.pc-extras__badge{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0a0f00;box-shadow:0 0 34px rgba(185,255,1,.45)}
+.pc-extras__badge .ico{width:26px;height:26px}
+.pc-extras h2{text-wrap:balance;margin-top:14px;font:700 clamp(19px,5vw,23px)/1.2 var(--font-h);letter-spacing:-.015em}
+.pc-extras__lead{margin:8px auto 0;max-width:420px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.pc-extras__grid{display:grid;gap:8px;margin-top:18px;text-align:left}
+.pc-extra{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s,transform .15s}
+.pc-extra:active{transform:scale(.985)}
+.pc-extra .pc-upsell__icowrap{flex:none;width:40px;height:40px;margin:0;border-radius:12px}
+.pc-extra .pc-upsell__icowrap .ico{width:22px;height:22px;color:var(--lime)}
+.pc-extra__txt{flex:1;min-width:0}
+.pc-extra__txt b{display:block;font-size:14.5px;font-weight:600}
+.pc-extra__txt small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:var(--muted)}
+.pc-extra.is-on{border-color:rgba(185,255,1,.6);background:rgba(185,255,1,.1)}
+.pc-extras__actions{display:grid;gap:8px;margin-top:18px}
+.pc-extras__add{width:100%}
+/* пока ничего не отмечено — кнопка не «грязно-зелёная», а спокойная пунктирная */
+.pc-extras__add:disabled{background:rgba(185,255,1,.04);color:rgba(234,255,176,.6);box-shadow:inset 0 0 0 1px rgba(185,255,1,.28);cursor:default;transform:none;filter:none}
+.pc-extras__add{transition:transform .32s var(--spring),box-shadow .32s var(--spring),filter .2s,background .3s,color .3s}
+.pc-extras__skip{width:100%}
+.pc-extras[open] .pc-extras__box{animation:extras-in .55s var(--ease) backwards}
+.pc-extras[open] .pc-extras__badge{animation:mark-pop .7s .2s var(--spring) backwards}
+.pc-extras__badge{position:relative}
+.pc-extras[open] .pc-extras__badge::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--lime);animation:ring-out 1.1s .35s var(--ease) both}
+.pc-extras[open] .pc-extra{animation:opt-in .5s var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms + .25s)}
+.pc-extras[open]::backdrop{animation:extras-fade .35s ease backwards}
+@keyframes extras-in{from{opacity:0;transform:translateY(26px) scale(.96)}}
+@keyframes extras-fade{from{opacity:0}}
+@media (max-width:639.98px){
+  .pc-extras{width:100vw;margin:auto 0 0}
+  .pc-extras__box{max-height:92dvh;border-radius:26px 26px 0 0;border-bottom:0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  @keyframes extras-in{from{transform:translateY(100%)}}
+}
+@media (hover:hover) and (pointer:fine){
+  .pc-extra:hover{border-color:rgba(185,255,1,.4)}
+}
+
+/* ——— Вкладка ИИ ——— */
+.pc-ai{padding:8px 16px 60px}
+.pc-ai__chat .chat__who small.soon{display:inline-flex;margin-top:3px;color:#03222a}
+.pc-ai__ideas{padding:2px 0 0 36px}
+.pc-ai__ideas .chip{min-height:40px;padding:0 14px;font-size:13.5px}
+.pc-ai__chat{position:relative;height:clamp(420px,68dvh,620px);margin:0 auto;max-width:720px;border-radius:26px;background:var(--panel);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line);display:flex;flex-direction:column;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+
+/* ——— Планшет / десктоп ——— */
+@media (min-width:900px){
+  .pc-layout{grid-template-columns:minmax(0,1fr) clamp(366px,34vw,414px);align-items:start}
+  .pc-side{position:sticky;top:14px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
+  .pc-preview{height:clamp(170px,36vh,372px);flex:none}
+  .pc-summary{display:flex;flex-direction:column;padding:16px;min-height:0}
+  .pc-summary>*{flex:none}
+  .pc-summary__details{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58633f transparent;padding:4px 10px 6px;margin:3px -10px 0}
+  .pc-summary__details:focus-visible{outline-offset:-2px}
+  .pc-progress{margin-top:4px}
+  .pc-summary__total{padding-top:12px;margin-top:6px}
+  .pc-send{margin-top:12px}
+  .compat{padding:10px 12px;border-radius:15px}
+  .pc-upsell__grid{grid-template-columns:repeat(5,1fr)}
+}
+@media (min-width:640px) and (max-width:899.98px){
+  .pc-upsell__grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (hover:hover) and (pointer:fine){
+  .pc-step__head:hover{background:rgba(255,255,255,.02)}
+  .pc-option:hover{border-color:rgba(185,255,1,.4);background:rgba(255,255,255,.045)}
+  .pc-upsell__card:hover{border-color:rgba(185,255,1,.4);transform:translateY(-4px);box-shadow:var(--card-shadow-hover),0 0 30px -16px rgba(185,255,1,.5)}
+}
+
+/* ——— Появление при прокрутке (.sr вешается в разметке или из app.js; .in — когда блок попал в экран) ———
+   У крупных блоков первого экрана (3D-окно, сводка) нет blur — он дорогой в отрисовке и отодвигал LCP.
+   Анимация, а не transition: у карточек свои transition для hover, их не перебиваем. Без fill-mode forwards,
+   чтобы после появления снова работали собственные transform/hover-эффекты элементов. */
+.js .sr:not(.in){opacity:0}
+.sr.in{animation:sr-up .95s var(--ease) backwards;animation-delay:calc(var(--sr-i,0) * 90ms)}
+.sr--scene.in{animation-name:sr-scene;animation-duration:1.25s}
+.sr--side.in{animation-name:sr-side;animation-duration:1.05s}
+.sr--card{transform-origin:50% 100%}
+.sr--card.in{animation-name:sr-card;animation-duration:1.05s;animation-delay:calc(var(--sr-i,0) * 110ms)}
+@keyframes sr-up{from{opacity:0;transform:translateY(36px) scale(.985);filter:blur(10px)}}
+@keyframes sr-side{from{opacity:0;transform:translateX(44px) scale(.985)}}
+@keyframes sr-card{from{opacity:0;transform:perspective(800px) rotateX(26deg) translateY(46px) scale(.96);filter:blur(8px)}}
+@keyframes sr-scene{
+  from{opacity:0;clip-path:inset(16% 12% round 40px);transform:scale(.965)}
+  to{clip-path:inset(0 round 24px)}
+}
+/* «Ваша сборка»: лаймовая полоска прорисовывается слева направо, по панели проходит блик */
+.pc-summary.sr:not(.in)::before{transform:scaleX(0)}
+.pc-summary.sr.in::before{animation:sr-line 1.3s .35s var(--ease) backwards}
+.pc-summary.sr.in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.075) 50%,transparent 62%);transform:translateX(-110%);animation:sr-sheen 1.8s .55s var(--ease) forwards}
+.pc-upsell__card.in{position:relative;overflow:hidden}
+.pc-upsell__card.in::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(185,255,1,.09) 50%,transparent 62%);transform:translateX(-110%);animation:sr-sheen 1.6s var(--ease) forwards;animation-delay:calc(var(--sr-i,0) * 110ms + .45s)}
+@keyframes sr-line{from{transform:scaleX(0)}}
+@keyframes sr-sheen{to{transform:translateX(110%)}}
+/* Живая сводка: новая деталь «вписывается», итог вспыхивает при изменении */
+.pc-summary__rows li.is-new{animation:row-in .55s var(--ease) backwards}
+@keyframes row-in{from{opacity:0;transform:translateX(16px);filter:blur(4px)}}
+.pc-summary__total strong{display:inline-block;transform-origin:100% 60%}
+.pc-summary__total strong.is-bump{animation:total-bump .7s var(--ease)}
+@keyframes total-bump{30%{transform:scale(1.09);text-shadow:0 0 36px rgba(185,255,1,.85)}}
+/* Раскрытие шага: варианты выходят лесенкой */
+.pc-step.is-opening .pc-options>*{animation:opt-in .55s var(--ease) backwards;animation-delay:calc(var(--oi,0) * 45ms + 60ms)}
+@keyframes opt-in{from{opacity:0;transform:translateY(12px);filter:blur(4px)}}
+@media (prefers-reduced-motion:reduce){
+  .js .sr:not(.in){opacity:1}
+  .pc-fps__bar i,.pc-extras[open] .pc-extras__box,.pc-extras[open]::backdrop,
+  .sr.in,.pc-step.is-opening .pc-options>*,.pc-summary.sr.in::before,.pc-summary.sr.in::after,.pc-upsell__card.in::after,.pc-summary__rows li.is-new,.pc-summary__total strong.is-bump{animation:none}
+  .pc-summary.sr.in::after,.pc-upsell__card.in::after{display:none}
+  .pc-summary.sr:not(.in)::before{transform:none}
+}
+
+/* ——— Доработки дизайна (аудит 29.09.2026) ——— */
+/* Апсейл на телефоне: компактные строки вместо высоких пустых карточек */
+@media (max-width:639.98px){
+  .pc-upsell__grid{gap:10px}
+  .pc-upsell__card{flex-direction:row;align-items:center;gap:14px;padding:14px 16px}
+  .pc-upsell__card .pc-upsell__icowrap{flex:none;margin:0}
+  .pc-upsell__card .pc-extra__txt{flex:1;min-width:0}
+  .pc-upsell__card .pc-extra__check{position:static}
+  .pc-upsell__card small{margin-top:3px}
+}
+.pc-upsell__card .pc-extra__txt b{display:block}
+.pc-upsell__card.is-on .pc-upsell__icowrap{background:linear-gradient(160deg,rgba(185,255,1,.3),rgba(185,255,1,.08));box-shadow:0 0 22px -8px rgba(185,255,1,.8)}
+.pc-upsell__icowrap{transition:background .3s,box-shadow .3s,transform .45s var(--spring)}
+
+/* Закреплённая полоска прогресса сборки (телефон/планшет) */
+.pc-bar{position:fixed;z-index:25;left:calc(10px + var(--sal));right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));display:flex;align-items:center;gap:12px;padding:8px 8px 8px 10px;border-radius:20px;background:rgba(16,18,27,.86);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(185,255,1,.28);box-shadow:0 18px 40px -12px rgba(0,0,0,.85),0 0 40px -20px rgba(185,255,1,.6);transform:translateY(calc(100% + 24px));opacity:0;visibility:hidden;transition:transform .5s var(--spring),opacity .3s,visibility 0s .5s}
+.pc-bar.is-on{transform:none;opacity:1;visibility:visible;transition:transform .5s var(--spring),opacity .3s}
+.pc-bar__ring{position:relative;flex:none;width:42px;height:42px}
+.pc-bar__ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pc-bar__ring circle{fill:none;stroke-width:3.5}
+.pc-bar__track{stroke:rgba(255,255,255,.1)}
+.pc-bar__fill{stroke:var(--lime);stroke-linecap:round;stroke-dasharray:0 100;filter:drop-shadow(0 0 4px rgba(185,255,1,.7));transition:stroke-dasharray .7s var(--spring)}
+.pc-bar__ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 14px/1 var(--font-h);color:var(--text)}
+.pc-bar.is-done .pc-bar__ring b{color:var(--lime)}
+.pc-bar.is-bump .pc-bar__ring{animation:mark-pop .55s var(--spring)}
+.pc-bar__txt{flex:1;min-width:0;line-height:1.25}
+.pc-bar__txt b{display:block;font:700 13.5px/1.2 var(--font-h)}
+.pc-bar__txt small{display:block;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-bar.is-done .pc-bar__txt small{color:var(--lime)}
+.pc-bar.has-warning .pc-bar__txt small{color:#ffd98a}
+.pc-bar__go{flex:none;min-height:42px;padding:8px 16px;--depth:4px;font-size:14px}
+@media (min-width:900px){.pc-bar{display:none}}
+.pc-body.has-bar .toast{bottom:calc(84px + var(--sab))}
+/* на компьютере у конструктора нет закреплённой кнопки — тост по центру снизу, не поверх сводки */
+@media (min-width:768px) and (min-height:521px){
+  .pc-body .toast{left:50%;right:auto;bottom:calc(24px + var(--sab));transform:translate(-50%,14px)}
+  .pc-body .toast.is-on{transform:translate(-50%,0)}
+}
+@media (min-width:768px) and (max-width:899.98px) and (min-height:521px){
+  .pc-body.has-bar .toast{bottom:calc(88px + var(--sab))}
+  .pc-bar{left:50%;right:auto;width:min(560px,100% - 32px);translate:-50% 0}
+}
+
+@media (hover:hover) and (pointer:fine){
+  .pc-back:hover{color:var(--text)}
+  .pc-back:hover .ico{transform:translateX(-3px)}
+  .pc-tab:not(.is-active):hover{color:var(--text)}
+  .pc-step__head:hover .pc-step__chev{color:var(--text)}
+  .pc-step__head:hover .pc-step__ico{border-color:rgba(185,255,1,.35)}
+  .pc-upsell__card:hover .pc-upsell__icowrap,.pc-extra:hover .pc-upsell__icowrap{transform:translateY(-2px) rotate(-4deg)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .is-entering,.pc-step.is-just-done .pc-step__mark,.pc-step.is-just-done .pc-step__ico::after,.compat__head.is-pulse .compat__badge,
+  .compat__head.is-pulse .compat__badge::after,.compat__head.is-pulse #compatText,.pc-progress__bar i::after,.pc-fps__num b,
+  .pc-extras[open] .pc-extras__badge,.pc-extras[open] .pc-extras__badge::after,.pc-extras[open] .pc-extra,.pc-bar.is-bump .pc-bar__ring{animation:none}
+  .pc-tabs__glider,.pc-bar,.pc-progress__bar i,.pc-bar__fill,.pc-extra__check .ico{transition:none}
+  .pc-step.is-just-done .pc-step__ico::after,.compat__head.is-pulse .compat__badge::after,.pc-extras[open] .pc-extras__badge::after{display:none}
+}
+
+/* ——— «Популярное»: по одной детали каждого уровня (бюджет → топ) над общим списком (configurator/picks.js) ——— */
+.pc-picks{display:grid;gap:8px;padding:12px;border-radius:18px;background:linear-gradient(160deg,rgba(185,255,1,.07),rgba(34,211,238,.03));border:1px solid rgba(185,255,1,.22)}
+.pc-picks__head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 2px 2px;font:700 13px/1.2 var(--font-h);color:var(--text)}
+.pc-picks__head .ico{width:16px;height:16px;color:var(--lime)}
+.pc-picks__head small{font:500 11.5px/1.2 var(--font-b);color:var(--muted)}
+.pc-picks .pc-option{background:rgba(7,8,13,.45)}
+.pc-pick__tag{display:inline-flex;align-items:center;margin-bottom:5px;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#03222a;background:var(--cyan)}
+.pc-option--pick:not(.lvl-0) .pc-pick__tag{background:var(--lime);color:#0a0f00}
+.pc-option--pick.is-top .pc-pick__tag{background:linear-gradient(90deg,var(--lime),var(--cyan));color:#0a0f00;box-shadow:0 0 14px -4px rgba(185,255,1,.7)}
+.pc-picks__all{margin:6px 2px 0;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:639.98px){
+  .pc-picks{padding:10px 8px;margin:0 -4px}
+  .pc-picks .pc-option{padding:11px 12px}
+  .pc-picks .pc-option__ico{display:none}
+}
+
+/* ——— Аудит конструктора 29.09.2026: сохранение/ссылка, мощность БП, профиль сборки, подсказки фильтра ——— */
+/* Мощность блока питания (в панели совместимости) */
+.power{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.power__row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.power__row span:nth-child(2){flex:1;min-width:0}
+.power__row b{font:800 15px/1 var(--font-h);color:var(--text);font-variant-numeric:tabular-nums}
+.power__ico{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:50%;background:rgba(34,211,238,.13);color:var(--cyan)}
+.power__ico .ico{width:17px;height:17px}
+.power__bar{position:relative;height:6px;margin:10px 0 0 42px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.power.is-none .power__bar{display:none}
+.power__bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--lime));box-shadow:0 0 10px rgba(34,211,238,.5);transition:width .8s var(--spring)}
+.power.is-warning .power__bar i{background:linear-gradient(90deg,#facc15,#fb923c)}
+.power.is-error .power__bar i{background:#f87171}
+.power__text{margin:6px 0 0 42px;font-size:12px;line-height:1.4;color:var(--muted)}
+.power.is-ok .power__text{color:#c6f77a}
+.power.is-warning .power__text{color:#ffd98a}
+.power.is-error .power__text{color:#ffb3ab}
+
+/* Подсказка над списком: по чему уже отфильтровано */
+.pc-hint{display:flex;align-items:flex-start;gap:8px;margin:0 16px 10px;padding:9px 12px;border-radius:12px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.2);font-size:12.5px;line-height:1.4;color:var(--muted)}
+.pc-hint .ico{flex:none;width:15px;height:15px;margin-top:1px;color:var(--cyan)}
+.pc-hint b{color:var(--text);font-weight:600}
+
+/* Сводка: шапка с кнопкой «Смотреть в 3D» (телефон/планшет), профиль сборки, строки-кнопки, доверие */
+.pc-summary__head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pc-summary__3d,#showParts{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(185,255,1,.35);background:rgba(185,255,1,.08);color:#eaffb0;font:700 12px/1 var(--font-b);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pc-summary__3d .ico{width:15px;height:15px;color:var(--lime)}
+@media (min-width:900px){.pc-summary__3d{display:none}}
+@media (max-width:899.98px){#showParts{display:none}}
+@media (max-width:360px), (max-height:650px){
+  .pc-picks__head small{display:none}
+  .pc-bar__txt b{font-size:12px}
+  .pc-bar__go{padding-inline:10px;font-size:13px}
+  .pc-bar{gap:7px}
+  .pc-step__head{padding:10px 12px;gap:8px}
+  .pc-step__title b{font-size:13px}
+}
+.pc-profile{display:flex;align-items:center;gap:9px;width:100%;margin-top:12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(34,211,238,.3);background:linear-gradient(90deg,rgba(34,211,238,.13),rgba(185,255,1,.05));color:var(--text);font:600 13px/1.3 var(--font-b);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:row-in .55s var(--ease) backwards;transition:border-color .2s,background .2s}
+.pc-profile:disabled{cursor:default}
+.pc-profile .ico{flex:none;width:19px;height:19px;color:var(--cyan)}
+.pc-profile span{flex:1;min-width:0}
+.pc-profile small{flex:none;font-size:11.5px;font-weight:800;color:var(--cyan)}
+.pc-sumrow{position:relative;flex:1;display:flex;justify-content:space-between;gap:10px;min-width:0;margin:-4px -8px;padding:4px 30px 4px 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s}
+.is-name>.pc-sumrow{flex-direction:column;gap:3px}
+.pc-sumrow__edit{position:absolute;right:8px;top:50%;width:15px;height:15px;margin-top:-7.5px;color:var(--muted);opacity:.45;transition:opacity .2s,color .2s,transform .3s var(--spring)}
+.pc-sumrow:active{background:rgba(255,255,255,.05)}
+.pc-trust{display:grid;gap:7px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.pc-trust li{display:flex;align-items:center;gap:9px;font-size:12px;line-height:1.35;color:var(--muted)}
+.pc-trust .ico{flex:none;width:16px;height:16px;color:var(--lime);opacity:.85}
+
+/* Тост с действием («Вернуть» после «Начать заново») */
+.toast.has-action{display:flex;align-items:center;gap:12px;text-align:left}
+.toast.has-action.is-on{pointer-events:auto}
+.toast__act{flex:none;min-height:34px;padding:0 14px;border-radius:10px;border:1px solid rgba(185,255,1,.5);background:rgba(185,255,1,.14);color:var(--lime);font:700 13px/1 var(--font-b);cursor:pointer}
+
+@media (hover:hover) and (pointer:fine){
+  .pc-sumrow:hover{background:rgba(255,255,255,.045)}
+  .pc-sumrow:hover .pc-sumrow__edit{opacity:1;color:var(--lime);transform:rotate(-8deg)}
+  .pc-profile:not(:disabled):hover{border-color:rgba(34,211,238,.6)}
+  .pc-summary__actions .ghost:not(:disabled):hover .ico{color:var(--lime)}
+  .pc-reset:hover .ico{transform:rotate(-120deg)}
+  .toast__act:hover{background:rgba(185,255,1,.24)}
+}
+@media (prefers-reduced-motion:reduce){
+  .power__bar i,.pc-sumrow__edit,.pc-summary__actions .ico{transition:none}
+  .pc-profile{animation:none}
+}
+/* узкие телефоны: шапка сводки и кнопки в одну строку, у вариантов больше места под название и характеристики */
+.pc-summary__head h2,.pc-summary__3d,.pc-summary__actions .ghost{white-space:nowrap}
+@media (max-width:419.98px){
+  .pc-summary{padding:18px 16px}
+  .pc-summary__3d{padding:0 10px}
+  .pc-summary__actions .ghost{gap:5px;font-size:12.5px}
+  .pc-summary__actions .ico{display:none}
+  .pc-send{font-size:15px}
+  .pc-options .pc-option__ico{display:none}
+  .pc-option{padding:12px}
+}
+@media (min-width:900px) and (max-height:710px){
+  .pc-preview{height:28vh}
+  .pc-summary{padding:12px 15px}
+  .pc-summary__total{margin-top:2px;padding-top:8px}
+  .pc-summary__note{margin-top:4px}
+  .preview-stage .scene__hint{display:none}
+  .preview-stage .scene__stage{scale:.55}
+}
+@media (min-width:900px) and (max-height:530px){
+  .pc-side .pc-summary{display:block;overflow-y:auto}
+  .pc-summary .pc-summary__details{overflow:visible}
+  #showParts{display:none}
+  .pc-side .pc-preview{height:clamp(100px,30vh,156px)}
+  .pc-side .pc-preview.is-folded{height:58px}
+  .pc-side .preview-frame{grid-template-columns:32% minmax(0,1fr) auto;grid-template-rows:1fr}
+  .pc-side .preview-stage{grid-column:1}
+  .pc-side .is-folded .preview-frame{grid-template-columns:minmax(0,1fr) auto}
+}
